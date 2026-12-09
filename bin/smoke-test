@@ -24,8 +24,8 @@ brokers_up() {
 }
 
 isr_is() {
-  kafka bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic smoke \
-    | grep -q "Isr: $1"$'\t'
+  grep -q "Isr: $1"$'\t' <<< "$(kafka bin/kafka-topics.sh --bootstrap-server localhost:9092 \
+    --describe --topic smoke)"
 }
 
 docker compose up --detach --quiet-pull
@@ -34,8 +34,8 @@ wait_for "трёх брокеров" brokers_up
 kafka bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic smoke \
   --replica-assignment 3:1:2
 echo smoke-message | kafka bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic smoke
-kafka bin/kafka-console-consumer.sh --bootstrap-server localhost:9093 --topic smoke \
-  --from-beginning --max-messages 1 --timeout-ms 20000 2>/dev/null | grep -qx smoke-message
+grep -qx smoke-message <<< "$(kafka bin/kafka-console-consumer.sh --bootstrap-server localhost:9093 \
+  --topic smoke --from-beginning --max-messages 1 --timeout-ms 20000 2>/dev/null)"
 
 docker compose stop broker-3
 wait_for "ISR из двух брокеров" isr_is "1,2"
